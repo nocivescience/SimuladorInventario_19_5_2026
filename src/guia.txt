@@ -1,0 +1,146 @@
+// 1. Definimos un struct simple para los ítems
+#[derive(Debug)]
+struct Item {
+    nombre: String,
+    precio: u32,
+}
+
+// 2. Definimos el struct principal que gestionará las referencias
+#[derive(Debug)]
+struct Inventario {
+    propietario: String,
+    items: Vec<Item>,
+    oro: u32,
+}
+
+impl Inventario {
+    // Método constructor (asocia la propiedad del nombre a la estructura)
+    fn nuevo(propietario: &str, oro_inicial: u32) -> Self {
+        Inventario {
+            propietario: propietario.to_string(),
+            items: Vec::new(),
+            oro: oro_inicial,
+        }
+    }
+
+    // PRÉSTAMO INMUTABLE (&self): Solo leemos datos, no modificamos nada.
+    fn mostrar_estado(&self) {
+        println!("--- Inventario de {} ---", self.propietario);
+        println!("Oro disponible: {} monedas", self.oro);
+        println!("Artículos:");
+        if self.items.is_empty() {
+            println!("  (El inventario está vacío)");
+        } else {
+            for item in &self.items { // Usamos &self.items para no perder la propiedad del Vec
+                println!("  - {}: {} monedas", item.nombre, item.precio);
+            }
+        }
+        println!("--------------------------------\n");
+    }
+
+    // PRÉSTAMO MUTABLE (&mut self): Modificamos el estado interno del struct.
+    // Además, recibe el item por 'propiedad' (se lo queda el inventario).
+    fn agregar_item(&mut self, nuevo_item: Item) {
+        println!("¡Añadiendo '{}' al inventario!", nuevo_item.nombre);
+        self.items.push(nuevo_item);
+    }
+
+    // PRÉSTAMO MUTABLE + PRÉSTAMO INMUTABLE
+    // Modificamos el inventario, pero solo inspeccionamos el ítem del enemigo
+    fn saquear_enemigo(&mut self, item_enemigo: &Item) {
+        if self.oro >= 10 { // Imaginemos que cuesta 10 de oro limpiar el botín
+            println!("Saqueando de forma segura: {}", item_enemigo.nombre);
+            
+            // Como item_enemigo es una referencia inmutable, NO podemos moverlo directamente.
+            // Tenemos que clonar sus datos para crear un nuevo ítem en nuestro inventario.
+            let copia_item = Item {
+                nombre: item_enemigo.nombre.clone(),
+                precio: item_enemigo.price_reducido(), // un método ficticio o el precio base
+            };
+            
+            self.items.push(copia_item);
+            self.oro -= 10;
+        } else {
+            println!("No tienes suficiente oro para reclamar este botín.");
+        }
+    }
+}
+
+// Implementación de métodos para el struct Item
+impl Item {
+    // PRÉSTAMO INMUTABLE (&self): calcula un valor basado en el ítem sin romperlo
+    fn price_reducido(&self) -> u32 {
+        self.precio / 2
+    }
+}
+
+fn main() {
+    // Creamos nuestro inventario mutable
+    let mut mi_inventario = Inventario::nuevo("Farni", 100);
+
+    // Mostramos estado inicial
+    mi_inventario.mostrar_estado();
+
+    // Creación de ítems (propiedad local en main)
+    let espada = Item {
+        nombre: String::from("Espada de Hierro"),
+        precio: 50,
+    };
+
+    // 1. Transferencia de Propiedad: 'espada' se mueve dentro del inventario.
+    // Después de esta línea, ya no puedes usar la variable 'espada' en main.
+    mi_inventario.agregar_item(espada); 
+    
+    // 2. Préstamo inmutable de un ítem externo
+    let escudo_enemigo = Item {
+        nombre: String::from("Escudo de Madera"),
+        precio: 30,
+    };
+    
+    // Pasamos una REFERENCIA (&escudo_enemigo). El enemigo sigue siendo dueño de su escudo.
+    mi_inventario.saquear_enemigo(&escudo_enemigo);
+
+    // Comprobamos que el enemigo aún retiene su objeto original (gracias a la referencia)
+    println!("El escudo original del enemigo sigue existiendo en su memoria: {:?}", escudo_enemigo);
+    println!();
+
+    // Mostramos el estado final de nuestra billetera e items
+    mi_inventario.mostrar_estado();
+}
+
+// ----------------------------------------
+
+#[derive(Debug)]
+struct Item {
+    nombre: String,
+    precio: u32,
+}
+
+#[derive(Debug)] // Añadimos esto para poder imprimir el Inventario completo también
+struct Inventario {
+    propietario: String,
+    items: Vec<Item>,
+    oro: u32,
+}
+
+fn main() {
+    // 1. Creamos el ítem
+    let espada = Item {
+        nombre: String::from("Espada de Hierro"),
+        precio: 50,
+    };
+
+    // 2. CORRECCIÓN: Invocamos el Inventario usando llaves `{}`
+    // Rellenamos cada uno de sus campos obligatorios.
+    let mut mi_inventario = Inventario {
+        propietario: String::from("Farni"), // Necesita un String
+        items: vec![espada],               // Usamos la macro vec![] para meter la espada adentro
+        oro: 100,                           // Necesita un número u32
+    };
+
+    // Imprimimos la espada de forma individual
+    println!("Ítem suelto: {:?}", mi_inventario.items[0]);
+    
+    // Imprimimos todo el inventario completo para ver cómo quedó estructurado
+    println!("Inventario completo: {:#?}", mi_inventario);
+}
